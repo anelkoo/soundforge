@@ -19,7 +19,14 @@ pub struct Devices {
 pub fn list_devices() -> Result<Devices> {
     let host = cpal::default_host();
     let names = |it: Box<dyn Iterator<Item = cpal::Device>>| {
-        it.filter_map(|d| name_of(&d)).collect::<Vec<_>>()
+        // Windows can report two devices with the same name; the UI keys lists by name.
+        let mut v = Vec::new();
+        for n in it.filter_map(|d| name_of(&d)) {
+            if !v.contains(&n) {
+                v.push(n);
+            }
+        }
+        v
     };
     Ok(Devices {
         inputs: names(Box::new(host.input_devices()?)),
