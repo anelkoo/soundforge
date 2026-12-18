@@ -1,6 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { app, pills, play, toast, uid } from "./app.svelte";
+  import { app, isLinux, isVirtual, pills, play, toast, uid } from "./app.svelte";
 
   let source = $state<"mic" | "desktop">("mic");
   let device = $state("");
@@ -10,11 +10,22 @@
   let timer: ReturnType<typeof setInterval>;
   let last = $state<string[]>([]);
 
-  const list = $derived(source === "mic" ? app.devices.inputs : app.devices.outputs.filter((o) => !/CABLE/i.test(o)));
+  // Windows records an output device directly (loopback); Linux records its "Monitor of …" source.
+  const monitorSrc = (d: string) => /^Monitor of /i.test(d);
+  const list = $derived(
+    source === "mic"
+      ? app.devices.inputs.filter((d) => !monitorSrc(d) && !isVirtual(d))
+      : isLinux
+        ? app.devices.inputs.filter((d) => monitorSrc(d) && !isVirtual(d))
+        : app.devices.outputs.filter((o) => !isVirtual(o)),
+  );
 
   $effect(() => {
     // Sensible default: your mic, or the headphones you listen on.
-    if (!list.includes(device)) device = (source === "mic" ? app.cfg.input : app.cfg.monitor) || list[0] || "";
+    if (!list.includes(device)) {
+      const want = source === "mic" ? app.cfg.input : isLinux ? `Monitor of ${app.cfg.monitor}` : app.cfg.monitor;
+      device = list.includes(want) ? want : list[0] || "";
+    }
   });
   $effect(() => {
     source;
@@ -25,7 +36,7 @@
     busy = true;
     try {
       if (!recording) {
-        await invoke("start_recording", { device, loopback: source === "desktop" });
+        await invoke("start_recording", { device, loopback: source === "desktop" && !isLinux });
         recording = true;
         seconds = 0;
         timer = setInterval(() => seconds++, 1000);

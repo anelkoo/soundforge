@@ -12,11 +12,37 @@ Soundboard and real-time voice changer for Windows. Built with Tauri 2, Rust and
 - **Monitoring:** hear your voice and/or the sounds on a second device, such as your headphones.
 - Noise gate, mic gain, level meter, tray icon, start with Windows, dark glass UI with a plain view.
 
+## Install
+
+Downloads are on the [releases page](https://github.com/anelkoo/soundforge/releases).
+
+| System | File |
+|---|---|
+| Windows | `Soundforge_x.y.z_x64-setup.exe` or `.msi` |
+| Debian, Ubuntu, Mint, Pop!_OS | `Soundforge_x.y.z_amd64.deb`: `sudo apt install ./Soundforge_*.deb` |
+| Fedora, openSUSE | `Soundforge-x.y.z-1.x86_64.rpm`: `sudo dnf install ./Soundforge-*.rpm` |
+| Arch, Manjaro, EndeavourOS | `PKGBUILD` from the release: `makepkg -si` in its folder |
+| Any other Linux | `Soundforge_x.y.z_amd64.AppImage`: `chmod +x` and run |
+
 ## Setup
+
+### Windows
 
 1. Install [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) and restart Windows.
 2. Start Soundforge. Under **Audio**, pick your microphone, `CABLE Input` as output, and your headphones under "Mithören".
 3. In Discord, games etc. choose `CABLE Output` as the microphone.
+
+The installers are not code-signed yet, so SmartScreen warns: "More info", then "Run anyway".
+
+### Linux
+
+Needs PulseAudio or PipeWire with `pipewire-pulse`, and `pactl` (Debian/Ubuntu: `pulseaudio-utils`, Arch: `libpulse`).
+
+1. Start Soundforge. It creates the virtual devices `Soundforge-Output` and `Soundforge-Mic` and removes them on exit.
+2. Under **Audio**, pick your microphone and `Soundforge-Output` as output.
+3. In Discord etc. choose `Soundforge-Mic` as the microphone.
+
+Desktop recording uses the "Monitor of …" sources. Global hotkeys work on X11; on Wayland they only work while the window is focused, because Wayland does not let apps grab keys globally.
 
 ## Development
 
@@ -25,7 +51,7 @@ npm install
 npm run tauri dev
 ```
 
-Release build with installer (MSI and NSIS end up in `src-tauri/target/release/bundle`):
+Release build with installers (they end up in `src-tauri/target/release/bundle`):
 
 ```powershell
 npm run tauri build
@@ -39,4 +65,8 @@ Settings and imported sounds live in `%APPDATA%\com.soundforge.app` (`config.jso
 
 - No formant shifting: large pitch shifts sound like chipmunk or giant, not like another person.
 - The pitch shifter is a simple granular one and adds about 40 ms of latency while it is on.
-- VB-Cable cannot be bundled (license), so it has to be installed separately.
+- VB-Cable cannot be bundled (license), so it has to be installed separately on Windows.
+
+## Releasing
+
+Bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, then push a tag such as `v0.2.0`. The `Release` workflow builds Windows and Linux packages and attaches them, plus an AUR `PKGBUILD`, to the GitHub release.

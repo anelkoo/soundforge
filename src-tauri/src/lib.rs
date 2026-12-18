@@ -1,6 +1,8 @@
 mod audio;
 mod dsp;
 mod files;
+#[cfg(target_os = "linux")]
+mod vmic;
 
 use audio::{Cmd, Engine, Mix, Setup};
 use dsp::FxParams;
@@ -11,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
 type Res<T> = Result<T, String>;
 
@@ -252,6 +254,8 @@ pub fn run() {
         ))
         .manage(AppState::default())
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            vmic::setup();
             let open = MenuItem::with_id(app, "open", "Öffnen", true, None::<&str>)?;
             let stop = MenuItem::with_id(app, "stop", "Alle Sounds stoppen", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
@@ -308,6 +312,12 @@ pub fn run() {
             load_config,
             save_config
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, event| {
+            if let RunEvent::Exit = event {
+                #[cfg(target_os = "linux")]
+                vmic::teardown();
+            }
+        });
 }

@@ -2,7 +2,7 @@
   import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { onMount } from "svelte";
-  import { app, hasCable, refreshDevices, sendMix, startEngine, stopEngine, toast } from "./app.svelte";
+  import { app, hasCable, isLinux, micName, refreshDevices, sendMix, startEngine, stopEngine, toast } from "./app.svelte";
   import HotkeyInput from "./HotkeyInput.svelte";
 
   let autostart = $state(false);
@@ -45,7 +45,14 @@
   <button class="btn" type="button" onclick={rescan}>Geräte neu suchen</button>
 </div>
 
-{#if !hasCable()}
+{#if !hasCable() && isLinux}
+  <section class="hero">
+    <div>
+      <h2>Virtuelles Mikrofon fehlt</h2>
+      <p>Soundforge legt „Soundforge-Mic“ beim Start über <code>pactl</code> an. Installiere <code>pipewire-pulse</code> oder <code>pulseaudio-utils</code> und starte Soundforge neu.</p>
+    </div>
+  </section>
+{:else if !hasCable()}
   <section class="hero">
     <div>
       <h2>Virtuelles Kabel fehlt</h2>
@@ -72,7 +79,7 @@
       </select>
     </label>
     <label>
-      Ausgang für andere Apps (in Discord dann „CABLE Output“ als Mikrofon wählen)
+      Ausgang für andere Apps (in Discord dann „{micName}“ als Mikrofon wählen)
       <select bind:value={app.cfg.output} onchange={startEngine}>
         {#each app.devices.outputs as d (d)}<option>{d}</option>{/each}
       </select>

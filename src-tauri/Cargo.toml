@@ -1,6 +1,6 @@
 [package]
 name = "soundforge"
-version = "0.1.0"
+version = "0.2.0"
 description = "Soundboard and real-time voice changer"
 authors = ["you"]
 edition = "2024"
@@ -40,3 +40,8 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+# PulseAudio backend (also serves PipeWire through pipewire-pulse): lists every sink and source
+# by name, including "Monitor of …" sources for desktop recording.
+[target.'cfg(target_os = "linux")'.dependencies]
+cpal = { version = "0.18.2", features = ["pulseaudio"] }

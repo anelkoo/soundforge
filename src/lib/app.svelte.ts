@@ -113,7 +113,14 @@ export function pills() {
   requestAnimationFrame(() => (window as any).ui?.pills());
 }
 
-export const hasCable = () => app.devices.outputs.some((o) => /CABLE Input/i.test(o));
+export const isLinux = navigator.userAgent.includes("Linux");
+/** Output that feeds the virtual mic: VB-Cable on Windows, Soundforge's own sink on Linux. */
+export const virtualOut = (o: string) => /CABLE Input|Soundforge-Output/i.test(o);
+/** Any virtual device: never a place to listen on. */
+export const isVirtual = (o: string) => /CABLE|Soundforge-/i.test(o);
+/** Name other apps pick as their microphone. */
+export const micName = isLinux ? "Soundforge-Mic" : "CABLE Output";
+export const hasCable = () => app.devices.outputs.some(virtualOut);
 
 // ---------- config ----------
 
@@ -136,11 +143,11 @@ export async function load() {
   await refreshDevices();
   const { cfg, devices } = app;
   cfg.input ||= devices.inputs[0] ?? "";
-  cfg.output ||= devices.outputs.find((o) => /CABLE Input/i.test(o)) ?? devices.outputs[0] ?? "";
+  cfg.output ||= devices.outputs.find(virtualOut) ?? devices.outputs[0] ?? "";
   // Hear your own soundboard by default: the Windows default speakers/headphones.
   if (!cfg.monitorSet) {
     const d = devices.defaultOutput;
-    cfg.monitor = (d && !/CABLE/i.test(d) && d !== cfg.output ? d : devices.outputs.find((o) => !/CABLE/i.test(o) && o !== cfg.output)) ?? "";
+    cfg.monitor = (d && !isVirtual(d) && d !== cfg.output ? d : devices.outputs.find((o) => !isVirtual(o) && o !== cfg.output)) ?? "";
   }
   app.loaded = true;
   app.fxActive = cfg.fxOn;
