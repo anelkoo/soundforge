@@ -40,6 +40,8 @@ export type Config = {
   input: string;
   output: string;
   monitor: string;
+  /** True once the user picked "Mithören" themselves (including "Aus"). */
+  monitorSet: boolean;
   mix: Mix;
   fxOn: boolean;
   presetId: string;
@@ -75,6 +77,7 @@ const defaults: Config = {
   input: "",
   output: "",
   monitor: "",
+  monitorSet: false,
   mix: { micGain: 1, gate: 0, soundsVolume: 0.8, voiceOn: true, monitorVoice: false, monitorSounds: true },
   fxOn: false,
   presetId: "robot",
@@ -88,7 +91,7 @@ const defaults: Config = {
 export const app = $state({
   cfg: structuredClone(defaults),
   loaded: false,
-  devices: { inputs: [] as string[], outputs: [] as string[] },
+  devices: { inputs: [] as string[], outputs: [] as string[], defaultOutput: null as string | null },
   running: false,
   engineError: "",
   rate: 0,
@@ -131,6 +134,11 @@ export async function load() {
   const { cfg, devices } = app;
   cfg.input ||= devices.inputs[0] ?? "";
   cfg.output ||= devices.outputs.find((o) => /CABLE Input/i.test(o)) ?? devices.outputs[0] ?? "";
+  // Hear your own soundboard by default: the Windows default speakers/headphones.
+  if (!cfg.monitorSet) {
+    const d = devices.defaultOutput;
+    cfg.monitor = (d && !/CABLE/i.test(d) && d !== cfg.output ? d : devices.outputs.find((o) => !/CABLE/i.test(o) && o !== cfg.output)) ?? "";
+  }
   app.loaded = true;
   app.fxActive = cfg.fxOn;
   await startEngine();

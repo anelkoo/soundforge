@@ -79,7 +79,7 @@
     </label>
     <label>
       Mithören über
-      <select bind:value={app.cfg.monitor} onchange={startEngine}>
+      <select bind:value={app.cfg.monitor} onchange={() => { app.cfg.monitorSet = true; startEngine(); }}>
         <option value="">Aus</option>
         {#each app.devices.outputs.filter((o) => o !== app.cfg.output) as d (d)}<option>{d}</option>{/each}
       </select>

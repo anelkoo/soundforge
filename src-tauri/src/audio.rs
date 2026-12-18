@@ -11,9 +11,11 @@ use std::sync::{mpsc, Arc};
 use std::thread;
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Devices {
     pub inputs: Vec<String>,
     pub outputs: Vec<String>,
+    pub default_output: Option<String>,
 }
 
 pub fn list_devices() -> Result<Devices> {
@@ -31,6 +33,7 @@ pub fn list_devices() -> Result<Devices> {
     Ok(Devices {
         inputs: names(Box::new(host.input_devices()?)),
         outputs: names(Box::new(host.output_devices()?)),
+        default_output: host.default_output_device().and_then(|d| name_of(&d)),
     })
 }
 
