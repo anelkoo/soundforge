@@ -31,3 +31,7 @@ A second output goes to the user's headphones for monitoring.
 - Latency: WASAPI shared mode is probably enough; fall back to exclusive mode if not.
 - Natural-sounding pitch shift is the hardest DSP part; start with a simple granular shifter.
 - Users must install VB-Cable themselves.
+
+## Status (2026-12-18)
+
+Phases 1-4 done, plus extras from the interview: recorder (mic + desktop loopback), push-to-talk effect, preset editor, soundboard categories/search/favorites. Open: formant shifting, own virtual driver, AI voices.
