@@ -3,25 +3,43 @@
 
   let { value = $bindable(""), label }: { value: string; label: string } = $props();
   let listening = $state(false);
+  /** Combination seen so far; saved once every key is released. */
+  let combo = $state("");
+  const held = new Set<string>();
+
+  function start() {
+    listening = !listening;
+    combo = "";
+    held.clear();
+  }
 
   function onkeydown(e: KeyboardEvent) {
     if (!listening) return;
     e.preventDefault();
     e.stopPropagation();
+    if (e.repeat) return;
     if (e.code === "Escape") return (listening = false);
-    if (e.code === "Backspace" || e.code === "Delete") {
+    if ((e.code === "Backspace" || e.code === "Delete") && held.size === 0) {
       value = "";
       listening = false;
       return;
     }
-    const acc = accelerator(e);
-    if (!acc) return;
-    const owner = hotkeyOwner(acc);
-    if (owner && acc !== value) {
-      toast(`${prettyKey(acc)} ist schon für „${owner}“ vergeben.`);
+    held.add(e.code);
+    combo = accelerator(e) ?? combo;
+  }
+
+  function onkeyup(e: KeyboardEvent) {
+    if (!listening) return;
+    e.preventDefault();
+    held.delete(e.code);
+    if (held.size > 0 || !combo) return;
+    const owner = hotkeyOwner(combo);
+    if (owner && combo !== value) {
+      toast(`${prettyKey(combo)} ist schon für „${owner}“ vergeben.`);
+      combo = "";
       return;
     }
-    value = acc;
+    value = combo;
     listening = false;
   }
 </script>
@@ -31,11 +49,12 @@
   class:listening
   type="button"
   aria-label="{label}: {value ? prettyKey(value) : 'kein Hotkey'}"
-  onclick={() => (listening = !listening)}
+  onclick={start}
   onblur={() => (listening = false)}
   {onkeydown}
+  {onkeyup}
 >
-  {#if listening}Taste drücken… (Entf löscht){:else if value}{prettyKey(value)}{:else}<span class="muted">Kein Hotkey</span>{/if}
+  {#if listening}{combo ? prettyKey(combo) : "Tasten drücken… (Entf löscht)"}{:else if value}{prettyKey(value)}{:else}<span class="muted">Kein Hotkey</span>{/if}
 </button>
 
 <style>

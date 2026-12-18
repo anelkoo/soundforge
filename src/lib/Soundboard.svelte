@@ -184,7 +184,7 @@
   }
   .tiles {
     list-style: none;
-    margin: 0;
+    margin: 1.25rem 0 0;
     padding: 0;
     display: grid;
     gap: 0.75rem;

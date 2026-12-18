@@ -259,11 +259,22 @@ export async function removeSound(s: Sound) {
 
 const names: Record<string, string> = { Control: "Strg", Space: "Leertaste", Escape: "Esc" };
 
+/**
+ * Letters and digits by what the key says on your layout (Z on a German keyboard is Z),
+ * because Windows matches hotkeys by virtual key, not by position. Everything else by code.
+ */
+function keyName(e: KeyboardEvent) {
+  const k = e.key.length === 1 ? e.key.toUpperCase() : "";
+  if (/^[A-Z]$/.test(k) && e.code.startsWith("Key")) return `Key${k}`;
+  if (/^[0-9]$/.test(k) && e.code.startsWith("Digit")) return `Digit${k}`;
+  return e.code;
+}
+
 /** KeyboardEvent -> accelerator like "Ctrl+Shift+KeyA". Undefined for a lone modifier. */
 export function accelerator(e: KeyboardEvent): string | undefined {
   if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
   const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(Boolean);
-  return [...mods, e.code].join("+");
+  return [...mods, keyName(e)].join("+");
 }
 
 export function prettyKey(acc: string) {
