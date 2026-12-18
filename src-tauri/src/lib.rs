@@ -117,7 +117,15 @@ fn get_level(state: State<AppState>) -> f32 {
 }
 
 #[tauri::command]
-async fn play_sound(app: AppHandle, state: State<'_, AppState>, id: String, file: String, volume: f32) -> Res<()> {
+async fn play_sound(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    file: String,
+    volume: f32,
+    start: Option<f32>,
+    end: Option<f32>,
+) -> Res<()> {
     let rate = state
         .engine
         .lock()
@@ -135,8 +143,27 @@ async fn play_sound(app: AppHandle, state: State<'_, AppState>, id: String, file
             d
         }
     };
-    send(&state, Cmd::Play { id, data, vol: volume });
+    // Trim points are seconds; 0 or missing means the whole clip.
+    let idx = |t: Option<f32>| t.filter(|t| *t > 0.0).map(|t| (t * rate as f32) as usize);
+    let start = idx(start).unwrap_or(0);
+    let end = idx(end).unwrap_or(usize::MAX);
+    send(&state, Cmd::Play { id, data, vol: volume, start, end });
     Ok(())
+}
+
+#[derive(Serialize)]
+struct Wave {
+    duration: f32,
+    peaks: Vec<f32>,
+}
+
+/// Duration and a coarse waveform for the trim editor.
+#[tauri::command]
+async fn sound_wave(app: AppHandle, file: String, bins: usize) -> Res<Wave> {
+    let (samples, rate) = files::decode(&sound_path(&app, &file)?).map_err(|e| format!("{e:#}"))?;
+    let size = samples.len().div_ceil(bins.max(1)).max(1);
+    let peaks = samples.chunks(size).map(|c| c.iter().fold(0f32, |m, x| m.max(x.abs()))).collect();
+    Ok(Wave { duration: samples.len() as f32 / rate as f32, peaks })
 }
 
 #[tauri::command]
@@ -271,6 +298,7 @@ pub fn run() {
             set_fx_on,
             get_level,
             play_sound,
+            sound_wave,
             stop_sound,
             stop_all,
             import_sound,

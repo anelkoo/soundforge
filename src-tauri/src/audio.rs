@@ -76,7 +76,8 @@ impl Default for Mix {
 }
 
 pub enum Cmd {
-    Play { id: String, data: Arc<Vec<f32>>, vol: f32 },
+    /// Plays data[start..end]; the file itself stays whole.
+    Play { id: String, data: Arc<Vec<f32>>, vol: f32, start: usize, end: usize },
     Stop(String),
     StopAll,
     Fx(FxParams),
@@ -88,6 +89,7 @@ struct Voice {
     id: String,
     data: Arc<Vec<f32>>,
     pos: usize,
+    end: usize,
     vol: f32,
 }
 
@@ -211,11 +213,12 @@ fn build(setup: Setup, rx: mpsc::Receiver<Cmd>, level: Arc<AtomicU32>) -> Result
         move |data: &mut [f32], _| {
             while let Ok(c) = rx.try_recv() {
                 match c {
-                    Cmd::Play { id, data, vol } => {
+                    Cmd::Play { id, data, vol, start, end } => {
                         if voices.len() >= 64 {
                             voices.remove(0);
                         }
-                        voices.push(Voice { id, data, pos: 0, vol });
+                        let end = end.min(data.len());
+                        voices.push(Voice { id, data, pos: start, end, vol });
                     }
                     Cmd::Stop(id) => voices.retain(|v| v.id != id),
                     Cmd::StopAll => voices.clear(),
@@ -242,7 +245,7 @@ fn build(setup: Setup, rx: mpsc::Receiver<Cmd>, level: Arc<AtomicU32>) -> Result
                 peak = peak.max(v.abs());
 
                 let mut s = 0.0;
-                voices.retain_mut(|vo| match vo.data.get(vo.pos) {
+                voices.retain_mut(|vo| match vo.data.get(vo.pos).filter(|_| vo.pos < vo.end) {
                     Some(x) => {
                         s += x * vo.vol;
                         vo.pos += 1;

@@ -23,6 +23,9 @@ export type Sound = {
   volume: number;
   hotkey: string;
   favorite: boolean;
+  /** Trim in seconds; 0 = from the start / to the end. The file stays whole. */
+  start?: number;
+  end?: number;
 };
 
 export type Preset = { id: string; name: string; fx: Fx };
@@ -215,10 +218,17 @@ export function choosePreset(p: Preset) {
 
 export async function play(s: Sound) {
   try {
-    await invoke("play_sound", { id: s.id, file: s.file, volume: s.volume });
+    await invoke("play_sound", { id: s.id, file: s.file, volume: s.volume, start: s.start || 0, end: s.end || 0 });
   } catch (e) {
     toast(String(e));
   }
+}
+
+/** A second tile for the same file, e.g. to keep the whole clip next to a cut. */
+export function duplicate(s: Sound, name = `${s.name} (Kopie)`) {
+  const copy = { ...$state.snapshot(s), id: uid(), name, hotkey: "" };
+  app.cfg.sounds.push(copy);
+  return app.cfg.sounds[app.cfg.sounds.length - 1];
 }
 
 export const stopAll = () => invoke("stop_all");
@@ -238,7 +248,9 @@ export async function importFiles(paths: string[]) {
 }
 
 export async function removeSound(s: Sound) {
-  await invoke("delete_sound", { file: s.file }).catch(() => {});
+  // Copies (e.g. a cut and the whole clip) share one file: delete it only with the last one.
+  if (!app.cfg.sounds.some((x) => x.id !== s.id && x.file === s.file))
+    await invoke("delete_sound", { file: s.file }).catch(() => {});
   app.cfg.sounds = app.cfg.sounds.filter((x) => x.id !== s.id);
   await applyHotkeys();
 }

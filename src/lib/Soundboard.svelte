@@ -1,7 +1,8 @@
 <script lang="ts">
   import { open } from "@tauri-apps/plugin-dialog";
-  import { app, applyHotkeys, importFiles, pills, play, removeSound, stopAll, type Sound } from "./app.svelte";
+  import { app, applyHotkeys, duplicate, importFiles, pills, play, removeSound, stopAll, toast, type Sound } from "./app.svelte";
   import HotkeyInput from "./HotkeyInput.svelte";
+  import Trim from "./Trim.svelte";
 
   let query = $state("");
   let tab = $state("Alle");
@@ -87,7 +88,7 @@
         </button>
         <h3>{s.name}</h3>
         <p class="muted meta">
-          {s.category || "Ohne Kategorie"}{#if s.hotkey} · <kbd>{s.hotkey.split("+").map((k) => k.replace(/^Key|^Digit/, "")).join("+")}</kbd>{/if}
+          {s.category || "Ohne Kategorie"}{#if s.start || s.end} · geschnitten{/if}{#if s.hotkey} · <kbd>{s.hotkey.split("+").map((k) => k.replace(/^Key|^Digit/, "")).join("+")}</kbd>{/if}
         </p>
         <div class="actions">
           <button
@@ -110,7 +111,7 @@
   </ul>
 {/if}
 
-<dialog bind:this={dialog} aria-labelledby="edit-title">
+<dialog class="wide" bind:this={dialog} aria-labelledby="edit-title">
   {#if editing}
     <h2 id="edit-title">Sound bearbeiten</h2>
     <div class="form">
@@ -130,6 +131,7 @@
         Lautstärke {Math.round(editing.volume * 100)} %
         <input type="range" min="0" max="2" step="0.05" bind:value={editing.volume} />
       </label>
+      {#key editing.id}<Trim sound={editing} />{/key}
       <div class="field">
         <span>Hotkey</span>
         <HotkeyInput label="Hotkey" bind:value={editing.hotkey} />
@@ -138,7 +140,16 @@
     <div class="row">
       <button class="btn btn-danger" type="button" onclick={() => confirmDelete.showModal()}>Löschen</button>
       <span class="spacer"></span>
-      <button class="btn" type="button" onclick={() => editing && play(editing)}>Probehören</button>
+      <button
+        class="btn"
+        type="button"
+        onclick={() => {
+          if (!editing) return;
+          const copy = duplicate(editing);
+          toast(`„${copy.name}“ angelegt. Beide nutzen dieselbe Datei.`);
+          editing = copy;
+        }}>Kopie anlegen</button
+      >
       <button class="btn btn-primary" type="button" onclick={closeEdit}>Fertig</button>
     </div>
   {/if}
@@ -251,6 +262,9 @@
   }
   .form .row input {
     flex: 1;
+  }
+  .wide {
+    width: min(30rem, calc(100vw - 2rem));
   }
   .spacer {
     flex: 1;

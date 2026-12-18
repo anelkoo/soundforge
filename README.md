@@ -5,6 +5,7 @@ Soundboard and real-time voice changer for Windows. Built with Tauri 2, Rust and
 ## Features
 
 - **Soundboard:** import MP3, WAV, OGG, FLAC, M4A by button or drag and drop. Sounds overlap, each has its own volume and global hotkey. Categories, search and favorites.
+- **Trimming:** play only second x to y of a clip. The file stays whole, so you can switch back to the full clip any time, or keep a cut and the full clip side by side ("Kopie anlegen").
 - **Voice changer:** real-time effect chain with pitch shift, high/low-pass filters, robot (ring modulator), distortion, bitcrusher, echo and reverb. Eleven built-in voices, plus your own mixes saved as presets.
 - **Push-to-talk effect:** the effect is audible only while a hotkey is held. A second hotkey toggles it permanently.
 - **Recorder:** record your microphone or desktop audio (WASAPI loopback); the clip lands in the soundboard.
