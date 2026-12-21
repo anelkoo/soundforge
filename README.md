@@ -1,6 +1,6 @@
 # Soundforge
 
-Soundboard and real-time voice changer for Windows. Built with Tauri 2, Rust and Svelte 5.
+Soundboard and real-time voice changer for Windows and Linux. Built with Tauri 2, Rust and Svelte 5.
 
 ## Features
 
@@ -10,7 +10,7 @@ Soundboard and real-time voice changer for Windows. Built with Tauri 2, Rust and
 - **Push-to-talk effect:** the effect is audible only while a hotkey is held. A second hotkey toggles it permanently.
 - **Recorder:** record your microphone or desktop audio (WASAPI loopback); the clip lands in the soundboard.
 - **Monitoring:** hear your voice and/or the sounds on a second device, such as your headphones.
-- Noise gate, mic gain, level meter, tray icon, start with Windows, dark glass UI with a plain view.
+- Noise gate, mic gain, level meter, tray icon, autostart, dark glass UI with a plain view.
 
 ## Install
 
